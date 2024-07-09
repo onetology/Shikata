@@ -1,15 +1,26 @@
-import React from 'react'
-import { StyleSheet } from 'react-native'
-import { Input, Button } from 'react-native-elements'
-import { NavigationContainerProps, withNavigation } from 'react-navigation'
+import React, { useState } from 'react'
+import { View, StyleSheet } from 'react-native'
+import { Input, Button, Overlay, Text } from 'react-native-elements'
+import { useNavigation } from 'react-navigation-hooks'
+
 import * as yup from 'yup'
 import { useFormik } from 'formik'
-import Container from '@/components/Container'
-import { login } from '@/utils/api'
+
+import Header from '@/components/Header'
+import { login } from '@/store/actions'
 
 const styles = StyleSheet.create({
-  inputContainer: {
-    paddingBottom: 50
+  container: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center'
+  },
+  innerContainer: {
+    width: '100%',
+    height: 200,
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 50
   },
   input: {
     paddingLeft: 15
@@ -24,10 +35,25 @@ const styles = StyleSheet.create({
   },
   buttonTitle: {
     color: 'white'
+  },
+  modalContainer: {
+    width: '100%',
+    height: '100%',
+    justifyContent: 'space-between',
+    alignItems: 'center'
+  },
+  modalHeadingText: {
+    fontSize: 20
+  },
+  modalButtonContainer: {
+    width: '100%'
   }
 })
 
-const Login = ({ navigation }: NavigationContainerProps) => {
+const Login = () => {
+  const { navigate, state, goBack } = useNavigation()
+  const [isModalVisible, setIsModalVisible] = useState(false)
+
   const {
     values,
     errors,
@@ -37,8 +63,8 @@ const Login = ({ navigation }: NavigationContainerProps) => {
     submitForm
   } = useFormik({
     initialValues: {
-      email: '',
-      password: ''
+      email: 'hoge@gmail.com',
+      password: 'secret'
     },
     validationSchema: yup.object().shape({
       email: yup.string()
@@ -47,52 +73,82 @@ const Login = ({ navigation }: NavigationContainerProps) => {
       password: yup.string()
         .required('有効なパスワードを入力してください')
     }),
-    onSubmit: async ({ email, password }) => {
-      const json = await login(email, password)
-      console.log(json)
-      navigation.navigate('Home')
+    onSubmit: async ({
+      email,
+      password
+    }) => {
+      const payload = await login(email, password)
+      if (payload.state === null) {
+        setIsModalVisible(true)
+        return
+      }
+      navigate('AfterLogin')
     }
   })
 
   return (
-    <Container isCenter>
-      <Input
-        placeholder='メールアドレス'
-        leftIcon={{
-          type: 'feather',
-          name: 'mail'
-        }}
-        value={values.email}
-        errorMessage={errors.email}
-        onChangeText={handleChange('email') as any}
-        onBlur={handleBlur('email') as any}
-        containerStyle={styles.inputContainer}
-        inputStyle={styles.input}
+    <>
+      <Header
+        text={state.params.title}
+        isStack={true}
+        onMenuButtonPress={() => goBack()}
       />
-      <Input
-        secureTextEntry={true}
-        placeholder='パスワード'
-        leftIcon={{
-          type: 'feather',
-          name: 'lock'
-        }}
-        value={values.password}
-        errorMessage={errors.password}
-        onChangeText={handleChange('password') as any}
-        onBlur={handleBlur('password') as any}
-        containerStyle={styles.inputContainer}
-        inputStyle={styles.input}
-      />
-      <Button
-        title='ログイン'
-        loading={isSubmitting}
-        containerStyle={styles.buttonContainer}
-        buttonStyle={styles.button}
-        titleStyle={styles.buttonTitle}
-        onPress={submitForm}
-      />
-    </Container>
+      <View style={styles.container}>
+        <View style={styles.innerContainer}>
+          <Input
+            placeholder='メールアドレス'
+            leftIcon={{
+              type: 'feather',
+              name: 'mail'
+            }}
+            value={values.email}
+            errorMessage={errors.email}
+            onChangeText={handleChange('email') as any}
+            onBlur={handleBlur('email') as any}
+            inputStyle={styles.input}
+          />
+          <Input
+            secureTextEntry={true}
+            placeholder='パスワード'
+            leftIcon={{
+              type: 'feather',
+              name: 'lock'
+            }}
+            value={values.password}
+            errorMessage={errors.password}
+            onChangeText={handleChange('password') as any}
+            onBlur={handleBlur('password') as any}
+            inputStyle={styles.input}
+          />
+          <Button
+            title='ログイン'
+            loading={isSubmitting}
+            containerStyle={styles.buttonContainer}
+            buttonStyle={styles.button}
+            titleStyle={styles.buttonTitle}
+            onPress={submitForm}
+          />
+        </View>
+        <Overlay
+          isVisible={isModalVisible}
+          width='80%'
+          height={150}
+          animated={true}
+          animationType='fade'
+        >
+          <View style={styles.modalContainer}>
+            <Text style={styles.modalHeadingText}>ログインに失敗</Text>
+            <Text>メールアドレスまたはパスワードが正しくありません</Text>
+            <Button
+              title='OK'
+              containerStyle={styles.modalButtonContainer}
+              onPress={() => setIsModalVisible(false)}
+            />
+          </View>
+        </Overlay>
+      </View>
+    </>
   )
 }
 
-export default withNavigation(Login)
+export default Login
