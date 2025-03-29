@@ -2,7 +2,7 @@
   <img width="464" height="462" src="https://raw.githubusercontent.com/takumi091111/GameProgrammingBookCpp/master/assets/logo.png">
 </p>
 
-# GameProgrammingBookCpp
+# couscous
 
 卒業研究Ⅱ
 
